@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Centered within 66dp safe zone (21..87) -->
+    <!-- Wallet Card base -->
+    <path
+        android:fillColor="#00E676"
+        android:pathData="M31,34 C31,30.7 33.7,28 37,28 L71,28 C74.3,28 77,30.7 77,34 L77,40 L31,40 Z" />
+    <!-- Main Wallet Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,39 C31,36.8 32.8,35 35,35 L73,35 C75.2,35 77,36.8 77,39 L77,73 C77,76.3 74.3,79 71,79 L37,79 C33.7,79 31,76.3 31,73 Z" />
+    <!-- Card slot line -->
+    <path
+        android:strokeColor="#E0E0E0"
+        android:strokeWidth="1.5"
+        android:pathData="M37,47 L71,47" />
+    <!-- Flap and clasp -->
+    <path
+        android:fillColor="#00C853"
+        android:pathData="M61,51 L77,51 C79.2,51 81,52.8 81,55 L81,63 C81,65.2 79.2,67 77,67 L61,67 C58.8,67 57,65.2 57,63 L57,55 C57,52.8 58.8,51 61,51 Z" />
+    <!-- Clasp button -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M65,59m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <!-- Currency / Graph Sparkline -->
+    <path
+        android:strokeColor="#00B0FF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37,67 L45,58 L51,62 L55,56" />
+</vector>

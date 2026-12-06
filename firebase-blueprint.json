@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and one-time local migration status for a signed-in Google account.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google account."
+        },
+        "email": {
+          "type": "string",
+          "description": "User Gmail address from Google account."
+        },
+        "localMigrated": {
+          "type": "boolean",
+          "description": "True once initial local Room data or starter defaults have been initialized in cloud."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp() on update."
+        }
+      },
+      "required": ["userId", "displayName", "email", "localMigrated", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "User-managed expense category stored in Cloud Firestore.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category display name."
+        },
+        "colorHex": {
+          "type": "integer",
+          "description": "ARGB color value encoded as 64-bit integer."
+        },
+        "iconKey": {
+          "type": "string",
+          "description": "Visual icon identifier from CategoryVisuals."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this category appears in new daily expense dropdowns."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display sort order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "colorHex", "iconKey", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Subcategory": {
+      "title": "Subcategory",
+      "description": "Service or subcategory belonging to a parent Category.",
+      "type": "object",
+      "properties": {
+        "categoryId": {
+          "type": "string",
+          "description": "Parent Category document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Service name shown in the expense entry dropdown."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this service appears in new daily expense dropdowns."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display sort order within the parent category."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["categoryId", "name", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "MonthlyIncome": {
+      "title": "MonthlyIncome",
+      "description": "Total monthly income budget keyed by YYYYMM.",
+      "type": "object",
+      "properties": {
+        "yearMonth": {
+          "type": "integer",
+          "description": "Month key in YYYYMM integer format."
+        },
+        "totalIncome": {
+          "type": "integer",
+          "description": "Monthly income in Taka."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["yearMonth", "totalIncome", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Daily expense record scoped to a month, date, category, and optional service.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Expense item title."
+        },
+        "taka": {
+          "type": "integer",
+          "description": "Amount in Taka."
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional note."
+        },
+        "paid": {
+          "type": "boolean",
+          "description": "Payment settlement status."
+        },
+        "dateKey": {
+          "type": "integer",
+          "description": "Calendar date key in YYYYMMDD format."
+        },
+        "yearMonth": {
+          "type": "integer",
+          "description": "Month key in YYYYMM format."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Optional Category document ID."
+        },
+        "subcategoryId": {
+          "type": "string",
+          "description": "Optional Subcategory (service) document ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "taka", "comment", "paid", "dateKey", "yearMonth", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account metadata and migration state."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "User-owned expense categories."
+    },
+    "/users/{userId}/subcategories/{subcategoryId}": {
+      "schema": { "$ref": "#/entities/Subcategory" },
+      "description": "User-owned services (subcategories) linked to categories."
+    },
+    "/users/{userId}/monthly_incomes/{monthId}": {
+      "schema": { "$ref": "#/entities/MonthlyIncome" },
+      "description": "Per-month income settings keyed by YYYYMM."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "User-owned daily expense entries."
+    }
+  }
+}

@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.localMigrated is bool;
+    }
+
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.colorHex is int &&
+             data.iconKey is string && data.iconKey.size() >= 1 && data.iconKey.size() <= 40 &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000;
+    }
+
+    function isValidSubcategory(data) {
+      return data.categoryId is string && isValidId(data.categoryId) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000;
+    }
+
+    function isValidMonthlyIncome(data) {
+      return data.yearMonth is int && data.yearMonth >= 190001 && data.yearMonth <= 299912 &&
+             data.totalIncome is int && data.totalIncome >= 0 && data.totalIncome <= 1000000000;
+    }
+
+    function isValidExpense(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.taka is int && data.taka >= 0 && data.taka <= 1000000000 &&
+             data.comment is string && data.comment.size() <= 300 &&
+             data.paid is bool &&
+             data.dateKey is int && data.dateKey >= 19000101 && data.dateKey <= 29991231 &&
+             data.yearMonth is int && data.yearMonth >= 190001 && data.yearMonth <= 299912 &&
+             (!('categoryId' in data) || data.categoryId == null || (data.categoryId is string && isValidId(data.categoryId))) &&
+             (!('subcategoryId' in data) || data.subcategoryId == null || (data.subcategoryId is string && isValidId(data.subcategoryId)));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'localMigrated', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'localMigrated', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'localMigrated', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /categories/{categoryId} {
+        allow get: if isOwner(userId) && isValidId(categoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(categoryId) &&
+                         incoming().keys().hasAll(['name', 'colorHex', 'iconKey', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'colorHex', 'iconKey', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidCategory(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(categoryId) &&
+                         isValidCategory(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'colorHex', 'iconKey', 'active', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(categoryId);
+      }
+
+      match /subcategories/{subcategoryId} {
+        allow get: if isOwner(userId) && isValidId(subcategoryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(subcategoryId) &&
+                         incoming().keys().hasAll(['categoryId', 'name', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['categoryId', 'name', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidSubcategory(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/categories/$(incoming().categoryId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(subcategoryId) &&
+                         isValidSubcategory(incoming()) &&
+                         incoming().categoryId == existing().categoryId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'active', 'sortOrder', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(subcategoryId);
+      }
+
+      match /monthly_incomes/{monthId} {
+        allow get: if isOwner(userId) && isValidId(monthId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(monthId) &&
+                         incoming().keys().hasAll(['yearMonth', 'totalIncome', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['yearMonth', 'totalIncome', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidMonthlyIncome(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(monthId) &&
+                         isValidMonthlyIncome(incoming()) &&
+                         incoming().yearMonth == existing().yearMonth &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['totalIncome', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(monthId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         incoming().keys().hasAll(['name', 'taka', 'comment', 'paid', 'dateKey', 'yearMonth', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'taka', 'comment', 'paid', 'dateKey', 'yearMonth', 'categoryId', 'subcategoryId', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidExpense(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming()) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'taka', 'comment', 'paid', 'dateKey', 'yearMonth', 'categoryId', 'subcategoryId', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['paid', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['categoryId', 'subcategoryId', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['subcategoryId', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+    }
+  }
+}
